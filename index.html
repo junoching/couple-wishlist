@@ -55,7 +55,7 @@ gmp-place-autocomplete{width:100%}
 .save{width:100%;margin-top:22px;background:var(--ink);color:#fff;border:0;border-radius:14px;padding:16px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;min-height:54px}
 .save:disabled{opacity:.35}
 .link{background:none;border:0;color:var(--blue);font:inherit;cursor:pointer;padding:10px 0}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}.stat b{font-size:26px;display:block}.stat small{color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}.stat{font:inherit;color:var(--ink);cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}.stat b{font-size:26px;display:block}.stat small{color:var(--mut)}
 .ver{color:#b5b5b0;font-size:12px;text-align:center;margin-top:26px}
 </style>
 </head>
@@ -69,7 +69,7 @@ gmp-place-autocomplete{width:100%}
   <div class="cats" id="cats"></div>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">想去清單 · v6 · 資料暫存呢部手機</p>
+  <p class="ver">想去清單 · v6.1 · 資料暫存呢部手機</p>
 </section>
 
 <section class="view" id="v-list">
@@ -184,7 +184,8 @@ function render(){
   document.querySelectorAll(".cat").forEach(b=>b.onclick=()=>{listFilter=b.dataset.cat;show("list")});
   const doneN=items.filter(i=>i.done).length;
   $("#data-status").textContent=`共 ${items.length} 個地方 · ${CATS.length} 個分類 · 資料暫存呢部手機，未接共享保存`;
-  $("#stats").innerHTML=[[todo,"未去"],[doneN,"去咗"],[items.length,"全部"]].map(([n,t])=>`<div class="stat"><b>${n}</b><small>${t}</small></div>`).join("");
+  $("#stats").innerHTML=[[todo,"未去","todo"],[doneN,"去咗","done"],[items.length,"全部","all"]].map(([n,t,v])=>`<button class="stat" data-stat="${v}"><b>${n}</b><small>${t}</small></button>`).join("");
+  document.querySelectorAll("[data-stat]").forEach(b=>b.onclick=()=>{listStatus=b.dataset.stat;listFilter="all";show("list")});
   const recent=items.filter(i=>!i.done).slice(0,4);
   $("#recent").innerHTML=recent.length?recent.map(i=>rowHTML(i)).join(""):`<div class="empty">仲未有想去嘅地方，撳下面「＋」加第一個啦。</div>`;
   bindRows();
