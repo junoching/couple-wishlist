@@ -67,7 +67,7 @@ gmp-place-autocomplete{width:100%}
   <div class="cats" id="cats"></div>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">想去清單 · v4 · 資料暫存呢部手機</p>
+  <p class="ver">想去清單 · v5 · 資料暫存呢部手機</p>
 </section>
 
 <section class="view" id="v-list">
@@ -149,6 +149,7 @@ const catColor=id=>(CATS.find(c=>c[0]===id)||[])[2]||"#888";
 
 function rowHTML(i){return `
     <div class="item ${i.done?"done":""}">
+      ${i.photo?`<img class="thumb" src="${i.photo}" alt="" loading="lazy">`:`<span class="thumb" style="background:${catColor(i.cat)}"></span>`}
       <button class="tick" data-tick="${i.id}" aria-label="切換去咗">✓</button>
       <div class="grow"><b>${esc(i.name)}</b>
       <p><span class="dot" style="background:${catColor(i.cat)}"></span>${catName(i.cat)} · ${esc(i.who==="女"?"Cindy":i.who)}提議${i.addr?" · "+esc(i.addr):""}</p>
@@ -289,7 +290,7 @@ async function initGoogle(){
   $("#ac-slot").appendChild(ac);
   ac.addEventListener("gmp-select",async e=>{
     const place=e.placePrediction.toPlace();
-    await place.fetchFields({fields:["displayName","formattedAddress","location","id"]});
+    await place.fetchFields({fields:["displayName","formattedAddress","location","id","photos"]});
     picked={name:place.displayName,addr:place.formattedAddress,
       lat:place.location?place.location.lat():null,lng:place.location?place.location.lng():null,placeId:place.id};
     const p=$("#picked");p.style.display="block";
