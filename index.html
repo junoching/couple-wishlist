@@ -65,10 +65,9 @@ gmp-place-autocomplete{width:100%}
   <p class="sub">Juno × Cindy · 諗到就加低</p>
   <div class="stats" id="stats"></div>
   <div class="cats" id="cats"></div>
-  <button class="link" id="edit-cats">編輯分類（改名／加／刪）</button>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">想去清單 · v3（A版面） · 資料暫存呢部手機</p>
+  <p class="ver">想去清單 · v4 · 資料暫存呢部手機</p>
 </section>
 
 <section class="view" id="v-list">
@@ -83,13 +82,26 @@ gmp-place-autocomplete{width:100%}
   <div id="map"></div>
   <p class="sub" style="margin-top:12px">鮮色 pin 係未去，灰色加剔係去咗。撳 pin 睇名。</p>
 </section>
+<section class="view" id="view-settings">
+  <h1>設定</h1>
+  <p class="sub">分類、備份同資料狀態。</p>
+  <div class="item"><div class="grow"><b>編輯分類</b><p>改名、加新分類、刪分類</p></div>
+  <button class="chip" id="edit-cats2">開啟</button></div>
+  <div class="item"><div class="grow"><b>匯出備份</b><p>將清單同分類下載做一個檔案</p></div>
+  <button class="chip" id="export-btn">匯出</button></div>
+  <div class="item"><div class="grow"><b>匯入備份</b><p>用之前匯出嘅檔案還原（會取代而家清單）</p></div>
+  <button class="chip" id="import-btn">匯入</button></div>
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
+  <div class="item"><div class="grow"><b>資料狀態</b><p id="data-status">資料暫存呢部手機，未接共享保存</p></div></div>
+</section>
 </main>
 
 <nav>
   <button data-v="home" class="on">主頁</button>
-  <button data-v="map">地圖</button>
-  <button class="plus" id="add-btn" aria-label="加入">＋</button>
   <button data-v="list">清單</button>
+  <button class="plus" id="add-btn" aria-label="加入">＋</button>
+  <button data-v="map">地圖</button>
+  <button data-v="settings">設定</button>
 </nav>
 
 <div class="sheet" id="sheet">
@@ -155,6 +167,7 @@ function render(){
   }).join("");
   document.querySelectorAll(".cat").forEach(b=>b.onclick=()=>{listFilter=b.dataset.cat;show("list")});
   const doneN=items.filter(i=>i.done).length;
+  $("#data-status").textContent=`共 ${items.length} 個地方 · ${CATS.length} 個分類 · 資料暫存呢部手機，未接共享保存`;
   $("#stats").innerHTML=[[todo,"未去"],[doneN,"去咗"],[items.length,"全部"]].map(([n,t])=>`<div class="stat"><b>${n}</b><small>${t}</small></div>`).join("");
   const recent=items.filter(i=>!i.done).slice(0,4);
   $("#recent").innerHTML=recent.length?recent.map(i=>rowHTML(i)).join(""):`<div class="empty">仲未有想去嘅地方，撳下面「＋」加第一個啦。</div>`;
@@ -245,13 +258,27 @@ function renderCatEditor(){
     if(addCat===id)addCat=CATS[0][0];
     saveCats();save();renderCatEditor();render()});
 }
-$("#edit-cats").onclick=()=>{renderCatEditor();$("#cat-sheet").classList.add("on")};
+$("#edit-cats2").onclick=()=>{renderCatEditor();$("#cat-sheet").classList.add("on")};
 $("#cat-close").onclick=()=>$("#cat-sheet").classList.remove("on");
 $("#cat-sheet").addEventListener("click",e=>{if(e.target.id==="cat-sheet")$("#cat-sheet").classList.remove("on")});
 $("#add-cat").onclick=()=>{
   const name=$("#new-cat").value.trim();if(!name)return;
   CATS.push(["c"+Date.now().toString(36),name,PALETTE[CATS.length%PALETTE.length]]);
   $("#new-cat").value="";saveCats();renderCatEditor();render()};
+
+$("#export-btn").onclick=()=>{
+  const blob=new Blob([JSON.stringify({items,cats:CATS},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="想去清單備份.json";a.click();URL.revokeObjectURL(a.href)};
+$("#import-btn").onclick=()=>$("#import-file").click();
+$("#import-file").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{try{const d=JSON.parse(t);
+    if(!Array.isArray(d.items))throw 0;
+    items=d.items;if(Array.isArray(d.cats)&&d.cats.length)CATS=d.cats;
+    saveCats();save();render();alert("匯入完成，共 "+items.length+" 個地方。");
+  }catch(_){alert("呢個檔案唔係想去清單備份，冇匯入到。")}});
+  e.target.value=""};
 async function initGoogle(){
   const {Map}=await google.maps.importLibrary("maps");
   await google.maps.importLibrary("marker");
