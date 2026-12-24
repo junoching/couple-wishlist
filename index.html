@@ -67,7 +67,7 @@ gmp-place-autocomplete{width:100%}
   <div class="cats" id="cats"></div>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">想去清單 · v5 · 資料暫存呢部手機</p>
+  <p class="ver">想去清單 · v5.1 · 資料暫存呢部手機</p>
 </section>
 
 <section class="view" id="v-list">
@@ -239,7 +239,7 @@ $("#save").onclick=()=>{
     name:manual?$("#m-name").value.trim():picked.name,
     addr:manual?$("#m-addr").value.trim():picked.addr,
     lat:manual?null:picked.lat,lng:manual?null:picked.lng,
-    placeId:manual?null:picked.placeId});
+    placeId:manual?null:picked.placeId,photo:manual?"":(picked.photo||"")});
   save();$("#sheet").classList.remove("on");show("list");
 };
 
@@ -292,8 +292,10 @@ async function initGoogle(){
     const place=e.placePrediction.toPlace();
     await place.fetchFields({fields:["displayName","formattedAddress","location","id","photos"]});
     picked={name:place.displayName,addr:place.formattedAddress,
-      lat:place.location?place.location.lat():null,lng:place.location?place.location.lng():null,placeId:place.id};
+      lat:place.location?place.location.lat():null,lng:place.location?place.location.lng():null,placeId:place.id,
+      photo:place.photos&&place.photos[0]?place.photos[0].getURI({maxWidth:800}):""};
     const p=$("#picked");p.style.display="block";
+    p.innerHTML=(picked.photo?`<img src="${picked.photo}" alt="">`:"")+"<b></b><small></small>";
     p.querySelector("b").textContent=picked.name;
     p.querySelector("small").textContent=picked.addr||"";
     refreshSave();
