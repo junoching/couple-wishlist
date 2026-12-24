@@ -69,7 +69,7 @@ gmp-place-autocomplete{width:100%}
   <div class="cats" id="cats"></div>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">孖住去 · v7 · 兩個人同步中</p>
+  <p class="ver">孖住去 · v7.1 · 兩個人同步中</p>
 </section>
 
 <section class="view" id="v-list">
@@ -163,10 +163,10 @@ const save=()=>{localStorage.setItem(KEY,JSON.stringify(items));pushCloud()};
 const SB="https://fxmswuorpqmwshicvjue.supabase.co",SBK="sb_publishable_SPC6oRW6bsgaVnDbAhqVHA_umR-fiig";
 let PIN=localStorage.getItem("mazhuqu-pin")||"",cloudReady=false,pushTimer=null;
 const rpc=(fn,body)=>fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SBK,Authorization:"Bearer "+SBK,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json());
-function pushCloud(){if(!cloudReady||!PIN)return;clearTimeout(pushTimer);
-  pushTimer=setTimeout(()=>rpc("mazhuqu_set",{p:PIN,new_items:items,new_cats:CATS}).catch(()=>{}),400)}
+function pushCloud(){if(!cloudReady)return;clearTimeout(pushTimer);
+  pushTimer=setTimeout(()=>rpc("mazhuqu_set2",{new_items:items,new_cats:CATS}).catch(()=>{}),400)}
 async function pullCloud(){
-  const d=await rpc("mazhuqu_get",{p:PIN});
+  const d=await rpc("mazhuqu_get2",{});
   if(!d)return false;
   if((!d.items||!d.items.length)&&items.length){cloudReady=true;pushCloud();return true}
   items=d.items||[];if(d.cats&&d.cats.length)CATS=d.cats;
@@ -373,7 +373,7 @@ async function initGoogle(){
   render();
 }
 render();
-(async()=>{if(PIN&&await tryPin(PIN))return;$("#pin-sheet").classList.add("on")})();
+pullCloud().catch(()=>{});
 </script>
 <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCmavBTszWV64Nag_LC6iY46ABtpG2OAT8&libraries=places,marker&v=weekly&language=zh-HK&region=HK&loading=async&callback=initGoogle"></script>
 </body>
