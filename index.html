@@ -59,11 +59,12 @@ gmp-place-autocomplete{width:100%}
 <body>
 <main>
 <section class="view on" id="v-home">
-  <div class="face"><span class="j">J</span><span class="g">女</span></div>
+  <div class="face"><span class="j">J</span><span class="g">C</span></div>
   <h1 id="headline">想去邊？</h1>
   <p class="sub">諗到就加低，唔使再靠記性。</p>
   <div class="cats" id="cats"></div>
-  <p class="ver">想去清單 · v1 · 資料暫存呢部手機</p>
+  <button class="link" id="edit-cats">編輯分類（改名／加／刪）</button>
+  <p class="ver">想去清單 · v2 · 資料暫存呢部手機</p>
 </section>
 
 <section class="view" id="v-list">
@@ -109,8 +110,18 @@ gmp-place-autocomplete{width:100%}
   </div>
 </div>
 
+<div class="sheet" id="cat-sheet"><div class="panel">
+<h2>編輯分類</h2><p class="sub" style="margin:0">改名直接打，刪分類唔會刪入面嘅地方，會搬去第一個分類。</p>
+<div id="cat-rows"></div>
+<label>新分類名</label><input type="text" id="new-cat" placeholder="例如：拉麵">
+<button class="save" id="add-cat">加分類</button>
+<button class="link" id="cat-close" style="display:block;margin:6px auto 0">完成</button>
+</div></div>
 <script>
-const CATS=[["food","餐廳","#e56b9a"],["cafe","Cafe 甜品","#e9b93c"],["play","去玩","#3b6fe0"],["shop","行街買嘢","#7c5cd6"]];
+const PALETTE=["#e56b9a","#e9b93c","#3b6fe0","#7c5cd6","#3fae6a","#e07a3b"];
+let CATS; try{CATS=JSON.parse(localStorage.getItem("wishlist-cats"))}catch(e){}
+if(!CATS||!CATS.length)CATS=[["food","餐廳",PALETTE[0]],["cafe","Cafe 甜品",PALETTE[1]],["play","去玩",PALETTE[2]],["shop","行街買嘢",PALETTE[3]]];
+const saveCats=()=>localStorage.setItem("wishlist-cats",JSON.stringify(CATS));
 const KEY="wishlist-v1";
 let items=[]; try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 let listFilter="all",mapFilter="all",addCat="food",addWho="J",picked=null,map=null,markers=[];
@@ -140,7 +151,7 @@ function render(){
     <div class="item ${i.done?"done":""}">
       <button class="tick" data-tick="${i.id}" aria-label="切換去咗">✓</button>
       <div class="grow"><b>${esc(i.name)}</b>
-      <p><span class="dot" style="background:${catColor(i.cat)}"></span>${catName(i.cat)} · ${esc(i.who)}提議${i.addr?" · "+esc(i.addr):""}</p>
+      <p><span class="dot" style="background:${catColor(i.cat)}"></span>${catName(i.cat)} · ${esc(i.who==="女"?"Cindy":i.who)}提議${i.addr?" · "+esc(i.addr):""}</p>
       ${i.note?`<p>${esc(i.note)}</p>`:""}</div>
       <button class="del" data-del="${i.id}" aria-label="刪除">×</button>
     </div>`).join("")
@@ -182,7 +193,7 @@ $("#add-btn").onclick=()=>{
   $("#add-cats").innerHTML=CATS.map(([id,n])=>`<button class="chip ${addCat===id?"on":""}" data-c="${id}">${n}</button>`).join("");
   document.querySelectorAll("#add-cats .chip").forEach(b=>b.onclick=()=>{addCat=b.dataset.c;$("#add-btn").onclick.keep=1;
     document.querySelectorAll("#add-cats .chip").forEach(x=>x.classList.toggle("on",x.dataset.c===addCat))});
-  $("#add-who").innerHTML=["J","女"].map(w=>`<button class="chip ${addWho===w?"on":""}" data-w="${w}">${w==="J"?"Juno":"女朋友"}</button>`).join("");
+  $("#add-who").innerHTML=[["J","Juno"],["Cindy","Cindy"]].map(([w,n])=>`<button class="chip ${addWho===w?"on":""}" data-w="${w}">${n}</button>`).join("");
   document.querySelectorAll("#add-who .chip").forEach(b=>b.onclick=()=>{addWho=b.dataset.w;
     document.querySelectorAll("#add-who .chip").forEach(x=>x.classList.toggle("on",x.dataset.w===addWho))});
   $("#sheet").classList.add("on");refreshSave();
@@ -202,6 +213,29 @@ $("#save").onclick=()=>{
   save();$("#sheet").classList.remove("on");show("list");
 };
 
+
+function renderCatEditor(){
+  $("#cat-rows").innerHTML=CATS.map(([id,name,color])=>`
+   <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+    <span class="dot" style="background:${color};flex:none"></span>
+    <input type="text" value="${esc(name)}" data-rename="${id}" style="flex:1">
+    <button class="del" data-delcat="${id}" aria-label="刪分類">×</button></div>`).join("");
+  document.querySelectorAll("[data-rename]").forEach(inp=>inp.oninput=()=>{
+    const c=CATS.find(x=>x[0]===inp.dataset.rename);if(c&&inp.value.trim()){c[1]=inp.value.trim();saveCats();render()}});
+  document.querySelectorAll("[data-delcat]").forEach(b=>b.onclick=()=>{
+    if(CATS.length<=1)return;
+    const id=b.dataset.delcat;CATS=CATS.filter(c=>c[0]!==id);
+    items.forEach(i=>{if(i.cat===id)i.cat=CATS[0][0]});
+    if(addCat===id)addCat=CATS[0][0];
+    saveCats();save();renderCatEditor();render()});
+}
+$("#edit-cats").onclick=()=>{renderCatEditor();$("#cat-sheet").classList.add("on")};
+$("#cat-close").onclick=()=>$("#cat-sheet").classList.remove("on");
+$("#cat-sheet").addEventListener("click",e=>{if(e.target.id==="cat-sheet")$("#cat-sheet").classList.remove("on")});
+$("#add-cat").onclick=()=>{
+  const name=$("#new-cat").value.trim();if(!name)return;
+  CATS.push(["c"+Date.now().toString(36),name,PALETTE[CATS.length%PALETTE.length]]);
+  $("#new-cat").value="";saveCats();renderCatEditor();render()};
 async function initGoogle(){
   const {Map}=await google.maps.importLibrary("maps");
   await google.maps.importLibrary("marker");
