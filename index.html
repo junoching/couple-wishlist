@@ -40,7 +40,7 @@ h1{font-size:34px;line-height:1.15;margin:18px 0 4px;letter-spacing:-.5px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));background:var(--ink);border-radius:999px;display:flex;align-items:center;padding:6px;gap:2px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.22)}
 nav button{border:0;background:none;color:#bdbdb8;font:inherit;font-size:15px;padding:10px 18px;border-radius:999px;cursor:pointer;min-height:44px}
 nav button.on{background:#fff;color:var(--ink);font-weight:700}
-nav .plus{background:var(--pink);color:#fff;font-size:22px;width:48px;height:48px;padding:0;border-radius:50%}
+nav .plus{background:var(--blue);color:#fff;font-size:22px;width:48px;height:48px;padding:0;border-radius:50%}
 .sheet{position:fixed;inset:0;background:rgba(20,20,20,.45);display:none;z-index:40}
 .sheet.on{display:block}
 .panel{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;max-height:88vh;overflow:auto}
@@ -53,6 +53,7 @@ gmp-place-autocomplete{width:100%}
 .save{width:100%;margin-top:22px;background:var(--ink);color:#fff;border:0;border-radius:14px;padding:16px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;min-height:54px}
 .save:disabled{opacity:.35}
 .link{background:none;border:0;color:var(--blue);font:inherit;cursor:pointer;padding:10px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}.stat b{font-size:26px;display:block}.stat small{color:var(--mut)}
 .ver{color:#b5b5b0;font-size:12px;text-align:center;margin-top:26px}
 </style>
 </head>
@@ -60,11 +61,14 @@ gmp-place-autocomplete{width:100%}
 <main>
 <section class="view on" id="v-home">
   <div class="face"><span class="j">J</span><span class="g">C</span></div>
-  <h1 id="headline">想去邊？</h1>
-  <p class="sub">諗到就加低，唔使再靠記性。</p>
+  <h1>想去清單</h1>
+  <p class="sub">Juno × Cindy · 諗到就加低</p>
+  <div class="stats" id="stats"></div>
   <div class="cats" id="cats"></div>
   <button class="link" id="edit-cats">編輯分類（改名／加／刪）</button>
-  <p class="ver">想去清單 · v2 · 資料暫存呢部手機</p>
+  <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
+  <div id="recent"></div>
+  <p class="ver">想去清單 · v3（A版面） · 資料暫存呢部手機</p>
 </section>
 
 <section class="view" id="v-list">
@@ -83,9 +87,9 @@ gmp-place-autocomplete{width:100%}
 
 <nav>
   <button data-v="home" class="on">主頁</button>
-  <button data-v="list">清單</button>
-  <button class="plus" id="add-btn" aria-label="加入">＋</button>
   <button data-v="map">地圖</button>
+  <button class="plus" id="add-btn" aria-label="加入">＋</button>
+  <button data-v="list">清單</button>
 </nav>
 
 <div class="sheet" id="sheet">
@@ -124,46 +128,58 @@ if(!CATS||!CATS.length)CATS=[["food","餐廳",PALETTE[0]],["cafe","Cafe 甜品",
 const saveCats=()=>localStorage.setItem("wishlist-cats",JSON.stringify(CATS));
 const KEY="wishlist-v1";
 let items=[]; try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
-let listFilter="all",mapFilter="all",addCat="food",addWho="J",picked=null,map=null,markers=[];
+let listFilter="all",mapFilter="all",listStatus="all",mapStatus="all",addCat="food",addWho="J",picked=null,map=null,markers=[];
 const $=s=>document.querySelector(s);
 const save=()=>localStorage.setItem(KEY,JSON.stringify(items));
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const catName=id=>(CATS.find(c=>c[0]===id)||[])[1]||id;
 const catColor=id=>(CATS.find(c=>c[0]===id)||[])[2]||"#888";
 
-function render(){
-  const todo=items.filter(i=>!i.done).length;
-  $("#headline").textContent=items.length?`仲有 ${todo} 個地方想去`:"想去邊？";
-  $("#cats").innerHTML=CATS.map(([id,name,color])=>{
-    const t=items.filter(i=>i.cat===id&&!i.done).length,d=items.filter(i=>i.cat===id&&i.done).length;
-    return `<button class="cat" data-cat="${id}"><b><span class="dot" style="background:${color}"></span>${name}</b><span class="n">${t}</span><small>未去 · 去咗 ${d}</small></button>`;
-  }).join("");
-  document.querySelectorAll(".cat").forEach(b=>b.onclick=()=>{listFilter=b.dataset.cat;show("list")});
-  const chips=[["all","全部"],...CATS.map(c=>[c[0],c[1]]),["todo","未去"],["done","去咗"]];
-  const chipHTML=(cur)=>chips.map(([id,n])=>`<button class="chip ${cur===id?"on":""}" data-f="${id}">${n}</button>`).join("");
-  $("#list-chips").innerHTML=chipHTML(listFilter);
-  $("#map-chips").innerHTML=chipHTML(mapFilter);
-  document.querySelectorAll("#list-chips .chip").forEach(b=>b.onclick=()=>{listFilter=b.dataset.f;render()});
-  document.querySelectorAll("#map-chips .chip").forEach(b=>b.onclick=()=>{mapFilter=b.dataset.f;render()});
-  const pass=(i,f)=>f==="all"||i.cat===f||(f==="todo"&&!i.done)||(f==="done"&&i.done);
-  const shown=items.filter(i=>pass(i,listFilter));
-  $("#items").innerHTML=shown.length?shown.map(i=>`
+function rowHTML(i){return `
     <div class="item ${i.done?"done":""}">
       <button class="tick" data-tick="${i.id}" aria-label="切換去咗">✓</button>
       <div class="grow"><b>${esc(i.name)}</b>
       <p><span class="dot" style="background:${catColor(i.cat)}"></span>${catName(i.cat)} · ${esc(i.who==="女"?"Cindy":i.who)}提議${i.addr?" · "+esc(i.addr):""}</p>
       ${i.note?`<p>${esc(i.note)}</p>`:""}</div>
       <button class="del" data-del="${i.id}" aria-label="刪除">×</button>
-    </div>`).join("")
-    :`<div class="empty">呢度仲係空嘅。<br>撳下面「＋」加第一個想去嘅地方。</div>`;
+    </div>`}
+function bindRows(){
   document.querySelectorAll("[data-tick]").forEach(b=>b.onclick=()=>{const i=items.find(x=>x.id===b.dataset.tick);i.done=!i.done;save();render()});
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{items=items.filter(x=>x.id!==b.dataset.del);save();render()});
-  drawPins(pass);
+}
+function render(){
+  const todo=items.filter(i=>!i.done).length;
+  $("#cats").innerHTML=CATS.map(([id,name,color])=>{
+    const t=items.filter(i=>i.cat===id&&!i.done).length,d=items.filter(i=>i.cat===id&&i.done).length;
+    return `<button class="cat" data-cat="${id}"><b><span class="dot" style="background:${color}"></span>${name}</b><span class="n">${t}</span><small>未去 · 去咗 ${d}</small></button>`;
+  }).join("");
+  document.querySelectorAll(".cat").forEach(b=>b.onclick=()=>{listFilter=b.dataset.cat;show("list")});
+  const doneN=items.filter(i=>i.done).length;
+  $("#stats").innerHTML=[[todo,"未去"],[doneN,"去咗"],[items.length,"全部"]].map(([n,t])=>`<div class="stat"><b>${n}</b><small>${t}</small></div>`).join("");
+  const recent=items.filter(i=>!i.done).slice(0,4);
+  $("#recent").innerHTML=recent.length?recent.map(i=>rowHTML(i)).join(""):`<div class="empty">仲未有想去嘅地方，撳下面「＋」加第一個啦。</div>`;
+  bindRows();
+  const seg=[["all","全部"],["todo","未去"],["done","去咗"]];
+  const chips=[["all","全部分類"],...CATS.map(c=>[c[0],c[1]])];
+  const segHTML=cur=>seg.map(([id,n])=>`<button class="chip ${cur===id?"on":""}" data-s="${id}">${n}</button>`).join("");
+  const chipHTML=cur=>chips.map(([id,n])=>`<button class="chip ${cur===id?"on":""}" data-f="${id}">${n}</button>`).join("");
+  $("#list-chips").innerHTML=segHTML(listStatus)+chipHTML(listFilter);
+  $("#map-chips").innerHTML=segHTML(mapStatus)+chipHTML(mapFilter);
+  document.querySelectorAll("#list-chips [data-s]").forEach(b=>b.onclick=()=>{listStatus=b.dataset.s;render()});
+  document.querySelectorAll("#map-chips [data-s]").forEach(b=>b.onclick=()=>{mapStatus=b.dataset.s;render()});
+  document.querySelectorAll("#list-chips [data-f]").forEach(b=>b.onclick=()=>{listFilter=b.dataset.f;render()});
+  document.querySelectorAll("#map-chips [data-f]").forEach(b=>b.onclick=()=>{mapFilter=b.dataset.f;render()});
+  const pass=(i,f,st)=> (f==="all"||i.cat===f) && (st==="all"||(st==="todo"&&!i.done)||(st==="done"&&i.done));
+  const shown=items.filter(i=>pass(i,listFilter,listStatus));
+  $("#items").innerHTML=shown.length?shown.map(i=>rowHTML(i)).join("")
+    :`<div class="empty">呢度仲係空嘅。<br>撳下面「＋」加第一個想去嘅地方。</div>`;
+  bindRows();
+  drawPins(i=>pass(i,mapFilter,mapStatus));
 }
 function drawPins(pass){
   if(!map||!window.google)return;
   markers.forEach(m=>m.map=null);markers=[];
-  const pts=items.filter(i=>pass(i,mapFilter)&&i.lat&&i.lng);
+  const pts=items.filter(i=>pass(i)&&i.lat&&i.lng);
   const bounds=new google.maps.LatLngBounds();
   pts.forEach(i=>{
     const pin=new google.maps.marker.PinElement({background:i.done?"#bdbdb8":catColor(i.cat),borderColor:"#fff",glyphColor:"#fff",glyph:i.done?"✓":""});
