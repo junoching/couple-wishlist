@@ -69,7 +69,7 @@ gmp-place-autocomplete{width:100%}
   <div class="cats" id="cats"></div>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">孖住去 · v6.3 · 資料暫存呢部手機</p>
+  <p class="ver">孖住去 · v7 · 兩個人同步中</p>
 </section>
 
 <section class="view" id="v-list">
@@ -94,7 +94,7 @@ gmp-place-autocomplete{width:100%}
   <div class="item"><div class="grow"><b>匯入備份</b><p>用之前匯出嘅檔案還原（會取代而家清單）</p></div>
   <button class="chip" id="import-btn">匯入</button></div>
   <input type="file" id="import-file" accept=".json,application/json" hidden>
-  <div class="item"><div class="grow"><b>資料狀態</b><p id="data-status">資料暫存呢部手機，未接共享保存</p></div></div>
+  <div class="item"><div class="grow"><b>資料狀態</b><p id="data-status">已接共享保存，兩部手機同步同一份</p></div></div>
 </section>
 </main>
 
@@ -128,6 +128,12 @@ gmp-place-autocomplete{width:100%}
   </div>
 </div>
 
+<div class="sheet" id="pin-sheet"><div class="panel">
+<h2>孖住去</h2><p class="sub">入 PIN 先睇到你哋份清單，入一次部手機會記住。</p>
+<label>PIN（6 位數字）</label><input type="password" id="pin-input" inputmode="numeric" autocomplete="off" placeholder="••••••">
+<button class="save" id="pin-go">入去</button>
+<p class="sub" id="pin-err" style="color:#c0392b"></p>
+</div></div>
 <div class="sheet" id="rate-sheet"><div class="panel">
 <h2 id="rate-title">去咗啦</h2>
 <label>幾時去</label><input type="date" id="rate-date">
@@ -148,12 +154,41 @@ gmp-place-autocomplete{width:100%}
 const PALETTE=["#e56b9a","#e9b93c","#3b6fe0","#7c5cd6","#3fae6a","#e07a3b"];
 let CATS; try{CATS=JSON.parse(localStorage.getItem("wishlist-cats"))}catch(e){}
 if(!CATS||!CATS.length)CATS=[["food","餐廳",PALETTE[0]],["cafe","Cafe 甜品",PALETTE[1]],["play","去玩",PALETTE[2]],["shop","行街買嘢",PALETTE[3]]];
-const saveCats=()=>localStorage.setItem("wishlist-cats",JSON.stringify(CATS));
+const saveCats=()=>{localStorage.setItem("wishlist-cats",JSON.stringify(CATS));pushCloud()};
 const KEY="wishlist-v1";
 let items=[]; try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 let listFilter="all",mapFilter="all",listStatus="all",mapStatus="all",addCat="food",addWho="J",picked=null,map=null,markers=[];
 const $=s=>document.querySelector(s);
-const save=()=>localStorage.setItem(KEY,JSON.stringify(items));
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(items));pushCloud()};
+const SB="https://fxmswuorpqmwshicvjue.supabase.co",SBK="sb_publishable_SPC6oRW6bsgaVnDbAhqVHA_umR-fiig";
+let PIN=localStorage.getItem("mazhuqu-pin")||"",cloudReady=false,pushTimer=null;
+const rpc=(fn,body)=>fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SBK,Authorization:"Bearer "+SBK,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json());
+function pushCloud(){if(!cloudReady||!PIN)return;clearTimeout(pushTimer);
+  pushTimer=setTimeout(()=>rpc("mazhuqu_set",{p:PIN,new_items:items,new_cats:CATS}).catch(()=>{}),400)}
+async function pullCloud(){
+  const d=await rpc("mazhuqu_get",{p:PIN});
+  if(!d)return false;
+  if((!d.items||!d.items.length)&&items.length){cloudReady=true;pushCloud();return true}
+  items=d.items||[];if(d.cats&&d.cats.length)CATS=d.cats;
+  localStorage.setItem(KEY,JSON.stringify(items));
+  localStorage.setItem("wishlist-cats",JSON.stringify(CATS));
+  cloudReady=true;render();return true;
+}
+async function tryPin(pin){
+  PIN=pin;
+  try{const ok=await pullCloud();
+    if(ok){localStorage.setItem("mazhuqu-pin",PIN);$("#pin-sheet").classList.remove("on");return true}
+  }catch(e){}
+  return false;
+}
+$("#pin-go").onclick=async()=>{
+  const v=$("#pin-input").value.trim();
+  if(!v)return;
+  $("#pin-err").textContent="入緊…";
+  if(!await tryPin(v))$("#pin-err").textContent="PIN 唔啱，再試下。";
+};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&cloudReady)pullCloud().catch(()=>{})});
+setInterval(()=>{if(cloudReady&&!document.hidden)pullCloud().catch(()=>{})},30000);
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const catName=id=>(CATS.find(c=>c[0]===id)||[])[1]||id;
 const catColor=id=>(CATS.find(c=>c[0]===id)||[])[2]||"#888";
@@ -183,7 +218,7 @@ function render(){
   }).join("");
   document.querySelectorAll(".cat").forEach(b=>b.onclick=()=>{listFilter=b.dataset.cat;show("list")});
   const doneN=items.filter(i=>i.done).length;
-  $("#data-status").textContent=`共 ${items.length} 個地方 · ${CATS.length} 個分類 · 資料暫存呢部手機，未接共享保存`;
+  $("#data-status").textContent=`共 ${items.length} 個地方 · ${CATS.length} 個分類 · 已接共享保存，兩部手機同步同一份`;
   $("#stats").innerHTML=[[todo,"未去","todo"],[doneN,"去咗","done"],[items.length,"全部","all"]].map(([n,t,v])=>`<button class="stat" data-stat="${v}"><b>${n}</b><small>${t}</small></button>`).join("");
   document.querySelectorAll("[data-stat]").forEach(b=>b.onclick=()=>{listStatus=b.dataset.stat;listFilter="all";show("list")});
   const recent=items.filter(i=>!i.done).slice(0,4);
@@ -338,6 +373,7 @@ async function initGoogle(){
   render();
 }
 render();
+(async()=>{if(PIN&&await tryPin(PIN))return;$("#pin-sheet").classList.add("on")})();
 </script>
 <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCmavBTszWV64Nag_LC6iY46ABtpG2OAT8&libraries=places,marker&v=weekly&language=zh-HK&region=HK&loading=async&callback=initGoogle"></script>
 </body>
