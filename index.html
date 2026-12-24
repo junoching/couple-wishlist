@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>想去清單</title>
+<title>孖住去</title>
 <style>
 :root{--bg:#f4f4f2;--ink:#1a1a1a;--mut:#767672;--line:#e3e3df;--card:#fff;
 --blue:#3b6fe0;--pink:#e56b9a;--yellow:#e9b93c;--green:#3fae6a;--purple:#7c5cd6}
@@ -63,13 +63,13 @@ gmp-place-autocomplete{width:100%}
 <main>
 <section class="view on" id="v-home">
   <div class="face"><span class="j">J</span><span class="g">C</span></div>
-  <h1>想去清單</h1>
-  <p class="sub">Juno × Cindy · 諗到就加低</p>
+  <h1>孖住去</h1>
+  <p class="sub">Juno × Cindy · 去邊都孖住</p>
   <div class="stats" id="stats"></div>
   <div class="cats" id="cats"></div>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">想去清單 · v6.2 · 資料暫存呢部手機</p>
+  <p class="ver">孖住去 · v6.3 · 資料暫存呢部手機</p>
 </section>
 
 <section class="view" id="v-list">
@@ -305,7 +305,7 @@ $("#add-cat").onclick=()=>{
 $("#export-btn").onclick=()=>{
   const blob=new Blob([JSON.stringify({items,cats:CATS},null,2)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-  a.download="想去清單備份.json";a.click();URL.revokeObjectURL(a.href)};
+  a.download="孖住去備份.json";a.click();URL.revokeObjectURL(a.href)};
 $("#import-btn").onclick=()=>$("#import-file").click();
 $("#import-file").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
@@ -313,7 +313,7 @@ $("#import-file").onchange=e=>{
     if(!Array.isArray(d.items))throw 0;
     items=d.items;if(Array.isArray(d.cats)&&d.cats.length)CATS=d.cats;
     saveCats();save();render();alert("匯入完成，共 "+items.length+" 個地方。");
-  }catch(_){alert("呢個檔案唔係想去清單備份，冇匯入到。")}});
+  }catch(_){alert("呢個檔案唔係孖住去備份，冇匯入到。")}});
   e.target.value=""};
 async function initGoogle(){
   const {Map}=await google.maps.importLibrary("maps");
