@@ -73,7 +73,7 @@ gmp-place-autocomplete{width:100%}
   <div class="cats" id="cats"></div>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">孖住去 · v7.2 · 兩個人同步中</p>
+  <p class="ver">孖住去 · v7.3 · 兩個人同步中</p>
 </section>
 
 <section class="view" id="v-list">
@@ -170,6 +170,7 @@ const rpc=(fn,body)=>fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:
 function pushCloud(){if(!cloudReady)return;clearTimeout(pushTimer);
   pushTimer=setTimeout(()=>rpc("mazhuqu_set2",{new_items:items,new_cats:CATS}).catch(()=>{}),400)}
 async function pullCloud(){
+  if(document.querySelector(".sheet.on"))return true;
   const d=await rpc("mazhuqu_get2",{});
   if(!d)return false;
   if((!d.items||!d.items.length)&&items.length){cloudReady=true;pushCloud();return true}
@@ -303,18 +304,20 @@ $("#save").onclick=()=>{
 const avgRate=i=>{const r=[i.rateJ,i.rateC].filter(x=>x>0);return r.length?r.reduce((a,b)=>a+b,0)/r.length:0};
 const heartsText=i=>{const a=avgRate(i);if(!a)return "未評分，撳個項目評下";
   return "♥".repeat(Math.round(a))+"♡".repeat(5-Math.round(a))+` ${a.toFixed(1)}（J ${i.rateJ||"-"} · C ${i.rateC||"-"}）`};
-let rateId=null;
+let rateId=null,rateDraft={rateJ:0,rateC:0};
 function openRate(i){
-  rateId=i.id;$("#rate-title").textContent=i.name;
+  rateId=i.id;rateDraft={rateJ:+i.rateJ||0,rateC:+i.rateC||0};
+  $("#rate-title").textContent=i.name;
   $("#rate-date").value=i.doneAt||new Date().toISOString().slice(0,10);
   $("#rate-note").value=i.note||"";
-  const draw=(el,val,key)=>{$(el).innerHTML=[1,2,3,4,5].map(n=>`<button class="${n<=val?"on":""}" data-h="${n}">♥</button>`).join("");
-    document.querySelectorAll(el+" button").forEach(b=>b.onclick=()=>{i[key]=+b.dataset.h;draw(el,i[key],key)})};
-  draw("#hearts-j",i.rateJ||0,"rateJ");draw("#hearts-c",i.rateC||0,"rateC");
+  const draw=(el,key)=>{$(el).innerHTML=[1,2,3,4,5].map(n=>`<button class="${n<=rateDraft[key]?"on":""}" data-h="${n}">♥</button>`).join("");
+    document.querySelectorAll(el+" button").forEach(b=>b.onclick=()=>{rateDraft[key]=+b.dataset.h;draw(el,key)})};
+  draw("#hearts-j","rateJ");draw("#hearts-c","rateC");
   $("#rate-sheet").classList.add("on");
 }
 $("#rate-save").onclick=()=>{const i=items.find(x=>x.id===rateId);if(!i)return;
   i.done=true;i.doneAt=$("#rate-date").value;i.note=$("#rate-note").value.trim();
+  i.rateJ=rateDraft.rateJ;i.rateC=rateDraft.rateC;
   save();$("#rate-sheet").classList.remove("on");render()};
 $("#rate-close").onclick=()=>$("#rate-sheet").classList.remove("on");
 $("#rate-sheet").addEventListener("click",e=>{if(e.target.id==="rate-sheet")$("#rate-sheet").classList.remove("on")});
