@@ -155,7 +155,7 @@ gmp-place-autocomplete{width:100%}
 <button class="link" id="cat-close" style="display:block;margin:6px auto 0">完成</button>
 </div></div>
 <script>
-const PALETTE=["#e56b9a","#e9b93c","#3b6fe0","#7c5cd6","#3fae6a","#e07a3b"];
+const PALETTE=["#e56b9a","#e9b93c","#3b6fe0","#7c5cd6","#3fae6a","#e07a3b","#e05252","#2aa5a0","#8a6d3b","#555f6e"];
 let CATS; try{CATS=JSON.parse(localStorage.getItem("wishlist-cats"))}catch(e){}
 if(!CATS||!CATS.length)CATS=[["food","餐廳",PALETTE[0]],["cafe","Cafe 甜品",PALETTE[1]],["play","去玩",PALETTE[2]],["shop","行街買嘢",PALETTE[3]]];
 const saveCats=()=>{localStorage.setItem("wishlist-cats",JSON.stringify(CATS));pushCloud()};
