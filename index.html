@@ -73,7 +73,7 @@ gmp-place-autocomplete{width:100%}
   <div class="cats" id="cats"></div>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">孖住去 · v7.3 · 兩個人同步中</p>
+  <p class="ver">孖住去 · v7.4 · 兩個人同步中</p>
 </section>
 
 <section class="view" id="v-list">
@@ -362,7 +362,7 @@ async function initGoogle(){
   await google.maps.importLibrary("marker");
   const {PlaceAutocompleteElement}=await google.maps.importLibrary("places");
   map=new Map($("#map"),{center:{lat:22.32,lng:114.17},zoom:11,mapId:"DEMO_MAP_ID",disableDefaultUI:true,zoomControl:true});
-  const ac=new PlaceAutocompleteElement({includedRegionCodes:["hk"]});
+  const ac=new PlaceAutocompleteElement({locationBias:{center:{lat:22.32,lng:114.17},radius:50000}});
   ac.placeholder="打餐廳／地方名，例如：一幻";
   $("#ac-slot").appendChild(ac);
   ac.addEventListener("gmp-select",async e=>{
