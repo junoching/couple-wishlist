@@ -28,7 +28,7 @@ h1{font-size:34px;line-height:1.15;margin:18px 0 4px;letter-spacing:-.5px}
 .cat small{color:var(--mut)}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
 .view{display:none}.view.on{display:block}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}.flabel{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.08em;width:34px;flex:none}.catpill{display:inline-block;padding:1px 8px;border-radius:999px;color:#fff;font-weight:700;font-size:12px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .hearts{display:flex;gap:6px}.hearts button{border:0;background:none;font-size:30px;color:#d8d5cc;cursor:pointer;padding:2px;min-width:44px;min-height:44px}.hearts button.on{color:var(--pink)}.rate-line{color:var(--pink);font-weight:700}
@@ -73,7 +73,7 @@ gmp-place-autocomplete{width:100%}
   <div class="cats" id="cats"></div>
   <h2 style="font-size:19px;margin:20px 0 12px">最近想去</h2>
   <div id="recent"></div>
-  <p class="ver">孖住去 · v7.4 · 兩個人同步中</p>
+  <p class="ver">孖住去 · v7.5 · 兩個人同步中</p>
 </section>
 
 <section class="view" id="v-list">
@@ -199,11 +199,11 @@ const catName=id=>(CATS.find(c=>c[0]===id)||[])[1]||id;
 const catColor=id=>(CATS.find(c=>c[0]===id)||[])[2]||"#888";
 
 function rowHTML(i){return `
-    <div class="item ${i.done?"done":""}" data-open="${i.id}">
+    <div class="item ${i.done?"done":""}" data-open="${i.id}" style="border-right:8px solid ${catColor(i.cat)}">
       ${i.photo?`<img class="thumb" src="${i.photo}" alt="" loading="lazy">`:`<span class="thumb" style="background:${catColor(i.cat)}"></span>`}
       <button class="tick" data-tick="${i.id}" aria-label="切換去咗">✓</button>
       <div class="grow"><b>${esc(i.name)}</b>
-      <p><span class="dot" style="background:${catColor(i.cat)}"></span>${catName(i.cat)} · ${esc(i.who==="女"?"Cindy":i.who)}提議${i.addr?" · "+esc(i.addr):""}</p>
+      <p><span class="catpill" style="background:${catColor(i.cat)}">${catName(i.cat)}</span> · ${esc(i.who==="女"?"Cindy":i.who)}提議${i.addr?" · "+esc(i.addr):""}</p>
       ${i.done?`<p class="rate-line">${i.doneAt?esc(i.doneAt)+" 去 · ":""}${heartsText(i)}</p>`:""}
       ${i.note?`<p>${esc(i.note)}</p>`:""}</div>
       <button class="del" onclick="event.stopPropagation()" data-del="${i.id}" aria-label="刪除">×</button>
@@ -230,9 +230,9 @@ function render(){
   $("#recent").innerHTML=recent.length?recent.map(i=>rowHTML(i)).join(""):`<div class="empty">仲未有想去嘅地方，撳下面「＋」加第一個啦。</div>`;
   bindRows();
   const seg=[["all","全部"],["todo","未去"],["done","去咗"]];
-  const chips=[["all","全部分類"],...CATS.map(c=>[c[0],c[1]])];
-  const segHTML=cur=>seg.map(([id,n])=>`<button class="chip ${cur===id?"on":""}" data-s="${id}">${n}</button>`).join("");
-  const chipHTML=cur=>chips.map(([id,n])=>`<button class="chip ${cur===id?"on":""}" data-f="${id}">${n}</button>`).join("");
+  const chips=[["all","全部分類","#888"],...CATS.map(c=>[c[0],c[1],c[2]])];
+  const segHTML=cur=>`<div class="fgroup"><span class="flabel">狀態</span>`+seg.map(([id,n])=>`<button class="chip ${cur===id?"on":""}" data-s="${id}">${n}</button>`).join("")+`</div>`;
+  const chipHTML=cur=>`<div class="fgroup"><span class="flabel">分類</span>`+chips.map(([id,n,col])=>`<button class="chip ${cur===id?"on":""}" data-f="${id}" ${cur===id&&id!=="all"?`style="background:${col};border-color:${col}"`:""}><span class="dot" style="background:${col}"></span>${n}</button>`).join("")+`</div>`;
   $("#list-chips").innerHTML=segHTML(listStatus)+chipHTML(listFilter);
   $("#map-chips").innerHTML=segHTML(mapStatus)+chipHTML(mapFilter);
   document.querySelectorAll("#list-chips [data-s]").forEach(b=>b.onclick=()=>{listStatus=b.dataset.s;render()});
